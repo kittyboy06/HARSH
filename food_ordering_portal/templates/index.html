@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block header_title %}Welcome to Cafeteria Hub{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Hero Section -->
+    <div class="col-12">
+        <div class="hero-section text-center text-md-start d-flex flex-column flex-md-row align-items-center justify-content-between gap-4 custom-card p-5">
+            <div class="max-w-md">
+                <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill mb-3 fw-bold">Dine & Dash Simplified</span>
+                <h1 class="display-5 fw-bold mb-3">Delicious Food,<br><span class="text-danger">Ordered in Seconds</span></h1>
+                <p class="lead text-muted mb-4">Skip the cafeteria queues. Browse today's fresh menu, place your order online, and collect when it's hot and ready.</p>
+                <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-3">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role == 'customer' %}
+                            <a href="{{ url_for('routes.place_order') }}" class="btn btn-lg btn-primary">
+                                <i class="fa-solid fa-cart-shopping me-2"></i> Order Now
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('routes.dashboard') }}" class="btn btn-lg btn-primary">
+                                <i class="fa-solid fa-chart-line me-2"></i> Admin Dashboard
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-lg btn-primary">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i> Get Started
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('routes.menu') }}" class="btn btn-lg btn-outline-secondary">
+                        <i class="fa-solid fa-utensils me-2"></i> Explore Menu
+                    </a>
+                </div>
+            </div>
+            <div class="d-none d-md-block text-center pe-lg-5">
+                <i class="fa-solid fa-bowl-food text-danger-opacity text-danger" style="font-size: 10rem; opacity: 0.15;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Value Propositions -->
+    <div class="col-12 mt-5">
+        <h3 class="fw-bold mb-4 text-center">Why Order From Cafeteria Hub?</h3>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="custom-card p-4 text-center h-100 hover-elevate">
+                    <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-bolt fs-4"></i>
+                    </div>
+                    <h5 class="fw-bold">Ultra Fast Pickup</h5>
+                    <p class="text-muted mb-0">Pre-order your meal and pick it up exactly when it's ready. Zero waiting in queues.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card p-4 text-center h-100 hover-elevate">
+                    <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-pepper-hot fs-4"></i>
+                    </div>
+                    <h5 class="fw-bold">Fresh & Delicious</h5>
+                    <p class="text-muted mb-0">Every meal is prepared fresh on-site by our expert kitchen crew using quality local ingredients.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card p-4 text-center h-100 hover-elevate">
+                    <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-receipt fs-4"></i>
+                    </div>
+                    <h5 class="fw-bold">Track & View Bills</h5>
+                    <p class="text-muted mb-0">Review order steps in real-time, generate digital invoices, print receipts, and export past transaction histories.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Menu Grid -->
+    <div class="col-12 mt-5">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <h3 class="fw-bold mb-0">Featured Menu Items</h3>
+            <a href="{{ url_for('routes.menu') }}" class="text-danger fw-semibold text-decoration-none">
+                See All Menu <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% if featured_items %}
+                {% for item in featured_items %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="custom-card h-100 d-flex flex-column hover-elevate">
+                            <!-- Image container -->
+                            <img src="{{ url_for('static', filename='uploads/' + item.image) if item.image != 'default_food.jpg' else 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop' }}" class="card-img-top food-card-img" alt="{{ item.food_name }}">
+                            
+                            <div class="card-body d-flex flex-column p-4">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-secondary-subtle text-secondary">{{ item.category }}</span>
+                                    <span class="fw-bold text-danger fs-5">${{ "%.2f"|format(item.price) }}</span>
+                                </div>
+                                <h5 class="fw-bold mb-2">{{ item.food_name }}</h5>
+                                <p class="card-text text-muted small flex-grow-1">{{ item.description or 'No description available for this item.' }}</p>
+                                
+                                <div class="mt-3">
+                                    {% if current_user.is_authenticated %}
+                                        {% if current_user.role == 'customer' %}
+                                            <a href="{{ url_for('routes.place_order') }}" class="btn btn-sm btn-primary w-100">
+                                                <i class="fa-solid fa-cart-plus me-1"></i> Order Now
+                                            </a>
+                                        {% else %}
+                                            <a href="{{ url_for('routes.admin_menu') }}" class="btn btn-sm btn-outline-secondary w-100">
+                                                Manage in Menu
+                                            </a>
+                                        {% endif %}
+                                    {% else %}
+                                        <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-primary w-100">
+                                            Login to Order
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="custom-card p-5 text-center text-muted">
+                        <i class="fa-solid fa-utensils fs-1 mb-3"></i>
+                        <p class="mb-0">No menu items found. Admins can populate dishes via the Admin Panel.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

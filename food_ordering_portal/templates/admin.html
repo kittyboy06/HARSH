@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block header_title %}Admin Panel - {{ active_tab|capitalize }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Admin Navigation Tabs -->
+    <div class="col-12">
+        <div class="custom-card p-2 bg-body-tertiary">
+            <ul class="nav nav-pills nav-fill">
+                <li class="nav-item">
+                    <a class="nav-link {% if active_tab == 'menu' %}active bg-danger{% else %}text-secondary{% endif %}" href="{{ url_for('routes.admin_menu') }}">
+                        <i class="fa-solid fa-utensils me-1"></i> Manage Menu
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if active_tab == 'orders' %}active bg-danger{% else %}text-secondary{% endif %}" href="{{ url_for('routes.admin_orders') }}">
+                        <i class="fa-solid fa-list-check"></i> Manage Orders
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if active_tab == 'users' %}active bg-danger{% else %}text-secondary{% endif %}" href="{{ url_for('routes.admin_users') }}">
+                        <i class="fa-solid fa-users-gear"></i> Manage Users
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Admin Content Blocks -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            
+            <!-- SECTION 1: MANAGE MENU -->
+            {% if active_tab == 'menu' %}
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">Menu Items Directory</h5>
+                    <a href="{{ url_for('routes.add_menu_item') }}" class="btn btn-primary">
+                        <i class="fa-solid fa-plus me-1"></i> Add Menu Item
+                    </a>
+                </div>
+                
+                {% if menu_items %}
+                    <div class="table-responsive">
+                        <table class="table custom-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Image</th>
+                                    <th>Food Name</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in menu_items %}
+                                    <tr>
+                                        <td>
+                                            <img src="{{ url_for('static', filename='uploads/' + item.image) if item.image != 'default_food.jpg' else 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop' }}" class="rounded shadow-sm" alt="{{ item.food_name }}" style="width: 50px; height: 50px; object-fit: cover;">
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold">{{ item.food_name }}</span>
+                                            <span class="text-muted small d-block text-truncate" style="max-width: 300px;">{{ item.description or 'No description.' }}</span>
+                                        </td>
+                                        <td><span class="badge bg-secondary-subtle text-secondary">{{ item.category }}</span></td>
+                                        <td class="fw-bold text-dark-emphasis">${{ "%.2f"|format(item.price) }}</td>
+                                        <td>
+                                            {% if item.available %}
+                                                <span class="badge bg-success-subtle text-success">Available</span>
+                                            {% else %}
+                                                <span class="badge bg-danger-subtle text-danger">Unavailable</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <a href="{{ url_for('routes.edit_menu_item', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit Item">
+                                                    <i class="fa-solid fa-pen-to-square"></i>
+                                                </a>
+                                                <form action="{{ url_for('routes.delete_menu_item', item_id=item.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this menu item?');" style="display:inline;">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Item">
+                                                        <i class="fa-solid fa-trash-can"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="fa-solid fa-bowl-food fs-1 mb-3"></i>
+                        <p class="mb-0 fs-5 fw-bold">Menu is empty</p>
+                        <p class="small">Click Add Menu Item to populate the cafeteria dishes.</p>
+                    </div>
+                {% endif %}
+            
+            <!-- SECTION 2: MANAGE ORDERS -->
+            {% elif active_tab == 'orders' %}
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">Customer Orders Queue</h5>
+                    <a href="{{ url_for('routes.export_orders_csv') }}" class="btn btn-outline-success">
+                        <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+                    </a>
+                </div>
+                
+                {% if orders %}
+                    <div class="table-responsive">
+                        <table class="table custom-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Date</th>
+                                    <th>Total Amount</th>
+                                    <th>Change Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                    <tr>
+                                        <td class="fw-bold">{{ order.order_id }}</td>
+                                        <td>
+                                            <div style="line-height: 1.2;">
+                                                <span class="fw-semibold d-block">{{ order.customer.username }}</span>
+                                                <span class="text-muted small">{{ order.customer.email }}</span>
+                                            </div>
+                                        </td>
+                                        <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                        <td class="fw-semibold">${{ "%.2f"|format(order.total_amount) }}</td>
+                                        
+                                        <!-- Status toggle dropdown -->
+                                        <td>
+                                            <form action="{{ url_for('routes.update_order_status', order_db_id=order.id) }}" method="POST" style="width: 150px;">
+                                                <select name="status" class="form-select form-select-sm fw-semibold" onchange="this.form.submit()">
+                                                    <option value="Pending" class="text-warning" {% if order.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                    <option value="Preparing" class="text-primary" {% if order.status == 'Preparing' %}selected{% endif %}>Preparing</option>
+                                                    <option value="Ready" class="text-info" {% if order.status == 'Ready' %}selected{% endif %}>Ready</option>
+                                                    <option value="Delivered" class="text-success" {% if order.status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                                                    <option value="Cancelled" class="text-danger" {% if order.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                                </select>
+                                            </form>
+                                        </td>
+                                        
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <a href="{{ url_for('routes.order_detail', order_id=order.order_id) }}" class="btn btn-sm btn-outline-secondary" title="View Invoice">
+                                                    <i class="fa-solid fa-receipt"></i> Details
+                                                </a>
+                                                <form action="{{ url_for('routes.delete_order', order_db_id=order.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this order record? This cannot be undone.');" style="display:inline;">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Order">
+                                                        <i class="fa-solid fa-trash-can"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="fa-solid fa-clipboard-list fs-1 mb-3"></i>
+                        <p class="mb-0 fs-5 fw-bold">No orders placed</p>
+                        <p class="small">Orders submitted by customers will show up here.</p>
+                    </div>
+                {% endif %}
+            
+            <!-- SECTION 3: MANAGE USERS -->
+            {% elif active_tab == 'users' %}
+                <h5 class="fw-bold mb-4">Users Directory</h5>
+                
+                {% if users %}
+                    <div class="table-responsive">
+                        <table class="table custom-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email Address</th>
+                                    <th>Role</th>
+                                    <th>Joined Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                    <tr>
+                                        <td>{{ user.id }}</td>
+                                        <td class="fw-semibold">{{ user.username }}</td>
+                                        <td>{{ user.email }}</td>
+                                        <td>
+                                            {% if user.role == 'admin' %}
+                                                <span class="badge bg-danger">Admin</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Customer</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="fa-solid fa-users fs-1 mb-3"></i>
+                        <p class="mb-0">No users registered.</p>
+                    </div>
+                {% endif %}
+                
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

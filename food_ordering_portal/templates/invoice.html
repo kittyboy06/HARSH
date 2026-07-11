@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block header_title %}Invoice Details - {{ order.order_id }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center print-container">
+    <div class="col-lg-10">
+        <!-- Invoice Action bar (no-print) -->
+        <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+            <a href="{{ request.referrer or url_for('routes.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back
+            </a>
+            <div class="d-flex gap-2">
+                {% if order.status == 'Pending' %}
+                    <form action="{{ url_for('routes.cancel_order', order_id=order.order_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="fa-solid fa-ban me-1"></i> Cancel Order
+                        </button>
+                    </form>
+                {% endif %}
+                <button onclick="printInvoice()" class="btn btn-primary">
+                    <i class="fa-solid fa-print me-1"></i> Print Invoice
+                </button>
+            </div>
+        </div>
+
+        <!-- The Physical Invoice Receipt Card -->
+        <div class="custom-card p-5 bg-white border shadow-sm">
+            <!-- Invoice Header -->
+            <div class="row pb-4 border-bottom g-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-utensils fs-3 text-danger"></i>
+                        <h4 class="fw-bold mb-0 text-black">Cafeteria Hub</h4>
+                    </div>
+                    <p class="text-muted mb-0 small">Main Cafeteria Complex, Building 4<br>Email: support@cafeteriahub.local<br>Phone: +1 (555) 019-2834</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <h3 class="fw-bold text-black mb-1">INVOICE</h3>
+                    <h5 class="text-danger fw-semibold mb-0">{{ order.order_id }}</h5>
+                    <p class="text-muted mt-2 mb-0 small">
+                        <strong>Date:</strong> {{ order.order_date.strftime('%Y-%m-%d %H:%M') }}<br>
+                        <strong>Status:</strong> {{ order.status }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Customer and Vendor details -->
+            <div class="row py-4 border-bottom g-3">
+                <div class="col-md-6">
+                    <span class="text-muted small uppercase fw-semibold d-block mb-1">Billed To</span>
+                    <h6 class="fw-bold text-black mb-1">{{ order.customer.username }}</h6>
+                    <p class="text-muted mb-0 small">Email: {{ order.customer.email }}<br>Role: {{ order.customer.role }}</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted small uppercase fw-semibold d-block mb-1">Payment Method</span>
+                    <h6 class="fw-bold text-black mb-1">Digital Cafeteria Wallet</h6>
+                    <p class="text-muted mb-0 small">Status: Paid / Deducted</p>
+                </div>
+            </div>
+
+            <!-- Order items table -->
+            <div class="my-4">
+                <table class="table custom-table table-borderless">
+                    <thead>
+                        <tr class="border-bottom text-black">
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th class="text-center">Price</th>
+                            <th class="text-center">Quantity</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items %}
+                            <tr class="text-black">
+                                <td class="fw-bold">{{ item.menu_item.food_name }}</td>
+                                <td><span class="badge bg-light text-dark">{{ item.menu_item.category }}</span></td>
+                                <td class="text-center">${{ "%.2f"|format(item.menu_item.price) }}</td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="text-end fw-bold">${{ "%.2f"|format(item.subtotal) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Total calculations -->
+            <div class="row pt-4 border-top g-3">
+                <div class="col-md-6 text-muted">
+                    <div class="custom-card p-3 bg-light border-0">
+                        <h6 class="fw-bold text-dark-emphasis mb-2"><i class="fa-solid fa-circle-info text-danger me-1"></i>Pickup Instructions</h6>
+                        <p class="mb-0 small">Your order status is currently <strong>{{ order.status }}</strong>. Please proceed to counter #3 to collect your fresh meal when status updates to "Ready to Pick".</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="ms-md-auto" style="max-width: 300px;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="text-dark fw-semibold">${{ "%.2f"|format(order.total_amount) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                            <span class="text-muted">GST ({{ gst_percentage }}%)</span>
+                            <span class="text-dark fw-semibold">${{ "%.2f"|format(gst_amount) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-0">
+                            <span class="fw-bold text-black fs-5">Grand Total</span>
+                            <span class="fw-bold text-danger fs-4">${{ "%.2f"|format(grand_total) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Footer print label -->
+            <div class="text-center mt-5 pt-4 border-top text-muted small">
+                <p class="mb-1">Thank you for dining with Cafeteria Hub!</p>
+                <p class="mb-0">This is a system generated digital invoice. No signature required.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

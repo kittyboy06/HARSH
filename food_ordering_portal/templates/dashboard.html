@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block header_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Welcome Header -->
+    <div class="col-12">
+        <div class="custom-card p-4 bg-gradient d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+            <div>
+                <h4 class="fw-bold mb-1">Hello, {{ current_user.username }}!</h4>
+                <p class="text-muted mb-0">Here's what is happening with your account today.</p>
+            </div>
+            <div>
+                <span class="badge bg-secondary px-3 py-2 rounded">
+                    <i class="fa-regular fa-calendar me-1"></i>
+                    <span id="live-date">July 11, 2026</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.role == 'admin' %}
+        <!-- ADMIN DASHBOARD STATS -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Total Menu Items</span>
+                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-utensils"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0">{{ total_menu_items }}</h2>
+            </div>
+        </div>
+        
+        <div class="col-sm-6 col-lg-3">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Total Orders</span>
+                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0">{{ total_orders }}</h2>
+            </div>
+        </div>
+        
+        <div class="col-sm-6 col-lg-3">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Pending Orders</span>
+                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0 text-warning">{{ pending_orders }}</h2>
+            </div>
+        </div>
+        
+        <div class="col-sm-6 col-lg-3">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Total Revenue (Delivered)</span>
+                    <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0 text-success">${{ "%.2f"|format(revenue) }}</h2>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD CHARTS -->
+        <div class="col-lg-4">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Order Status Breakdown</h5>
+                <div style="position: relative; height: 260px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Sales by Category</h5>
+                <div style="position: relative; height: 260px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Weekly Order Trends</h5>
+                <div style="position: relative; height: 260px;">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    {% else %}
+        <!-- CUSTOMER DASHBOARD STATS -->
+        <div class="col-md-4">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">My Total Orders</span>
+                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0">{{ total_orders }}</h2>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Active / Pending Orders</span>
+                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-clock fa-spin"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0 text-warning">{{ pending_orders }}</h2>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="custom-card p-4 h-100 hover-elevate">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small uppercase fw-bold">Delivered Orders</span>
+                    <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-0 text-success">{{ completed_orders }}</h2>
+            </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="col-12 mt-4">
+            <div class="custom-card p-4 bg-light border-0">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-rocket text-danger me-2"></i>Quick Actions</h5>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('routes.place_order') }}" class="btn btn-primary">
+                        <i class="fa-solid fa-cart-plus me-1"></i> New Order
+                    </a>
+                    <a href="{{ url_for('routes.menu') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-utensils me-1"></i> View Menu
+                    </a>
+                    <a href="{{ url_for('routes.search_order') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Search Order
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- RECENT ORDERS SECTION -->
+    <div class="col-12 mt-4">
+        <div class="custom-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0">Recent Orders</h5>
+                <a href="{{ url_for('routes.order_history') }}" class="btn btn-sm btn-outline-secondary">
+                    View All History <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            
+            {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table custom-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                {% if current_user.role == 'admin' %}
+                                    <th>Customer</th>
+                                {% endif %}
+                                <th>Date</th>
+                                <th>Total Price</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                                <tr>
+                                    <td class="fw-bold">{{ order.order_id }}</td>
+                                    {% if current_user.role == 'admin' %}
+                                        <td>
+                                            <div style="line-height: 1.2;">
+                                                <span class="fw-semibold d-block">{{ order.customer.username }}</span>
+                                                <span class="text-muted small">{{ order.customer.email }}</span>
+                                            </div>
+                                        </td>
+                                    {% endif %}
+                                    <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td class="fw-semibold">${{ "%.2f"|format(order.total_amount) }}</td>
+                                    <td>
+                                        {% if order.status == 'Pending' %}
+                                            <span class="status-badge badge-pending">Pending</span>
+                                        {% elif order.status == 'Preparing' %}
+                                            <span class="status-badge badge-preparing">Preparing</span>
+                                        {% elif order.status == 'Ready' %}
+                                            <span class="status-badge badge-ready">Ready to Pick</span>
+                                        {% elif order.status == 'Delivered' %}
+                                            <span class="status-badge badge-delivered">Delivered</span>
+                                        {% else %}
+                                            <span class="status-badge badge-cancelled">Cancelled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a href="{{ url_for('routes.order_detail', order_id=order.order_id) }}" class="btn btn-sm btn-outline-secondary" title="View Invoice">
+                                                <i class="fa-solid fa-receipt"></i> Details
+                                            </a>
+                                            {% if order.status == 'Pending' %}
+                                                <form action="{{ url_for('routes.cancel_order', order_id=order.order_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');" style="display:inline;">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Order">
+                                                        <i class="fa-solid fa-ban"></i> Cancel
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fa-solid fa-clock-rotate-left fs-2 mb-2"></i>
+                    <p class="mb-0">No orders placed recently.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if current_user.role == 'admin' %}
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Chart 1: Order Status Distribution
+            const ctxStatus = document.getElementById('statusChart').getContext('2d');
+            new Chart(ctxStatus, {
+                type: 'doughnut',
+                data: {
+                    labels: {{ status_chart_labels|tojson }},
+                    datasets: [{
+                        data: {{ status_chart_data|tojson }},
+                        backgroundColor: [
+                            '#f59e0b', // Pending
+                            '#3b82f6', // Preparing
+                            '#0ea5e9', // Ready
+                            '#10b981', // Delivered
+                            '#ef4444'  // Cancelled
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-primary') || '#1e293b',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Sales by Category
+            const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+            new Chart(ctxCategory, {
+                type: 'bar',
+                data: {
+                    labels: {{ category_chart_labels|tojson }},
+                    datasets: [{
+                        label: 'Sales Revenue ($)',
+                        data: {{ category_chart_data|tojson }},
+                        backgroundColor: '#ff6b6b',
+                        borderColor: '#ff6b6b',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary') || '#64748b'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary') || '#64748b'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Chart 3: Weekly Order Trends
+            const ctxTrends = document.getElementById('trendsChart').getContext('2d');
+            new Chart(ctxTrends, {
+                type: 'line',
+                data: {
+                    labels: {{ dates_list|tojson }},
+                    datasets: [{
+                        label: 'Orders Count',
+                        data: {{ order_trends_data|tojson }},
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary') || '#64748b'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary') || '#64748b'
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+{% endif %}
+<script>
+    // Live date display helper
+    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('live-date').textContent = new Date().toLocaleDateString('en-US', dateOptions);
+</script>
+{% endblock %}

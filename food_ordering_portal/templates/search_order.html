@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block header_title %}Search Orders{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Search Controls -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <h4 class="fw-bold mb-3"><i class="fa-solid fa-magnifying-glass text-danger me-2"></i>Find Orders</h4>
+            
+            <form method="POST" action="" class="row g-3">
+                {{ form.hidden_tag() }}
+                
+                <!-- Query string -->
+                <div class="col-md-5">
+                    {{ form.query.label(class="form-label fw-semibold") }}
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </span>
+                        {{ form.query(class="form-control border-start-0", placeholder="Order ID or Username...") }}
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div class="col-md-4 col-sm-6">
+                    {{ form.status.label(class="form-label fw-semibold") }}
+                    {{ form.status(class="form-select") }}
+                </div>
+                
+                <!-- Date Filter -->
+                <div class="col-md-3 col-sm-6">
+                    <label for="date-filter-input" class="form-label fw-semibold">Specific Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </span>
+                        <input type="date" id="date-filter-input" name="date" class="form-control border-start-0" value="{{ date_filter or '' }}">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="col-12 pt-2 border-top border-secondary-subtle d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('routes.search_order') }}" class="btn btn-outline-secondary">Reset Search</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Search
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Search Results -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <h5 class="fw-bold mb-4">Search Results</h5>
+            
+            {% if has_searched %}
+                {% if orders %}
+                    <div class="table-responsive">
+                        <table class="table custom-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    {% if current_user.role == 'admin' %}
+                                        <th>Customer</th>
+                                    {% endif %}
+                                    <th>Date</th>
+                                    <th>Total Price</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                    <tr>
+                                        <td class="fw-bold">{{ order.order_id }}</td>
+                                        {% if current_user.role == 'admin' %}
+                                            <td>
+                                                <div style="line-height: 1.2;">
+                                                    <span class="fw-semibold d-block">{{ order.customer.username }}</span>
+                                                    <span class="text-muted small">{{ order.customer.email }}</span>
+                                                </div>
+                                            </td>
+                                        {% endif %}
+                                        <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                        <td class="fw-semibold">${{ "%.2f"|format(order.total_amount) }}</td>
+                                        <td>
+                                            {% if order.status == 'Pending' %}
+                                                <span class="status-badge badge-pending">Pending</span>
+                                            {% elif order.status == 'Preparing' %}
+                                                <span class="status-badge badge-preparing">Preparing</span>
+                                            {% elif order.status == 'Ready' %}
+                                                <span class="status-badge badge-ready">Ready to Pick</span>
+                                            {% elif order.status == 'Delivered' %}
+                                                <span class="status-badge badge-delivered">Delivered</span>
+                                            {% else %}
+                                                <span class="status-badge badge-cancelled">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <a href="{{ url_for('routes.order_detail', order_id=order.order_id) }}" class="btn btn-sm btn-outline-secondary">
+                                                    <i class="fa-solid fa-receipt"></i> Details
+                                                </a>
+                                                {% if order.status == 'Pending' %}
+                                                    <form action="{{ url_for('routes.cancel_order', order_id=order.order_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');" style="display:inline;">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                            <i class="fa-solid fa-ban"></i> Cancel
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="fa-solid fa-magnifying-glass fs-1 mb-3"></i>
+                        <p class="mb-0 fs-5 fw-bold">No matching orders found</p>
+                        <p class="small text-muted">Try adjusting your filters or keyword query.</p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="fa-regular fa-keyboard fs-1 mb-3"></i>
+                    <p class="mb-0 fs-5 fw-bold">Ready to search</p>
+                    <p class="small text-muted">Fill in one or more criteria above and click Search to query orders.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

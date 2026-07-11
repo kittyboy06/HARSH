@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block header_title %}Browse Menu{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Menu Search & Filter Header -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <form method="GET" action="{{ url_for('routes.menu') }}" class="row g-3 align-items-center">
+                <!-- Search bar -->
+                <div class="col-md-6 col-lg-7">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="Search dishes (e.g. Pizza, Cheeseburger...)" value="{{ search_query }}">
+                    </div>
+                </div>
+                
+                <!-- Category Select Dropdown (Mobile) / Filter (Desktop) -->
+                <div class="col-md-4 col-lg-3">
+                    <select name="category" class="form-select" onchange="this.form.submit()">
+                        {% for cat in categories %}
+                            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Submit Search -->
+                <div class="col-md-2 col-lg-2 d-grid">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Sidebar (Desktop Only) & Menu Grid -->
+    <div class="col-lg-3 d-none d-lg-block">
+        <div class="custom-card p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-filter text-danger me-2"></i>Categories</h5>
+            <div class="list-group list-group-flush">
+                {% for cat in categories %}
+                    <a href="{{ url_for('routes.menu', category=cat, search=search_query) }}" class="list-group-item list-group-item-action border-0 px-0 d-flex justify-content-between align-items-center {% if selected_category == cat %}fw-bold text-danger bg-transparent{% else %}text-muted{% endif %}">
+                        <span>{{ cat }}</span>
+                        {% if selected_category == cat %}
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        {% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Items Grid -->
+    <div class="col-12 col-lg-9">
+        <div class="row g-4">
+            {% if menu_items %}
+                {% for item in menu_items %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="custom-card h-100 d-flex flex-column hover-elevate">
+                            <!-- Category badge -->
+                            <div class="position-relative">
+                                <img src="{{ url_for('static', filename='uploads/' + item.image) if item.image != 'default_food.jpg' else 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop' }}" class="card-img-top food-card-img" alt="{{ item.food_name }}">
+                                <span class="badge bg-dark position-absolute top-0 end-0 m-3">{{ item.category }}</span>
+                            </div>
+                            
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-2">{{ item.food_name }}</h5>
+                                <p class="card-text text-muted small flex-grow-1">{{ item.description or 'No description available.' }}</p>
+                                
+                                <div class="d-flex align-items-center justify-content-between mt-3 pt-3 border-top border-secondary-subtle">
+                                    <span class="fs-5 fw-bold text-danger">${{ "%.2f"|format(item.price) }}</span>
+                                    
+                                    {% if current_user.is_authenticated %}
+                                        {% if current_user.role == 'customer' %}
+                                            <a href="{{ url_for('routes.place_order') }}" class="btn btn-sm btn-primary">
+                                                <i class="fa-solid fa-cart-plus me-1"></i> Order
+                                            </a>
+                                        {% else %}
+                                            <a href="{{ url_for('routes.edit_menu_item', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                                            </a>
+                                        {% endif %}
+                                    {% else %}
+                                        <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-primary">
+                                            Login to Order
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="custom-card p-5 text-center text-muted">
+                        <i class="fa-solid fa-utensils fs-1 mb-3"></i>
+                        <p class="mb-2 fs-5 fw-bold">No Dishes Found</p>
+                        <p class="mb-0">Try clearing your filters or query to explore other cafeteria delicacies.</p>
+                        <a href="{{ url_for('routes.menu') }}" class="btn btn-outline-secondary mt-3">Reset Filters</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block header_title %}Place Order{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <h4 class="fw-bold mb-1"><i class="fa-solid fa-cart-shopping text-danger me-2"></i>Assemble Your Order</h4>
+            <p class="text-muted mb-0">Select quantities for the food items below. Your total amount will calculate automatically.</p>
+        </div>
+    </div>
+
+    <!-- Order Form -->
+    <div class="col-lg-8">
+        <div class="custom-card p-4">
+            <form id="order-form" method="POST" action="{{ url_for('routes.place_order') }}">
+                <div class="table-responsive">
+                    <table class="table custom-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Item Preview</th>
+                                <th>Dish Details</th>
+                                <th>Price</th>
+                                <th style="width: 120px;">Quantity</th>
+                                <th class="text-end" style="width: 100px;">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if menu_items %}
+                                {% for item in menu_items %}
+                                    <tr>
+                                        <!-- Image preview -->
+                                        <td>
+                                            <img src="{{ url_for('static', filename='uploads/' + item.image) if item.image != 'default_food.jpg' else 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop' }}" class="rounded shadow-sm" alt="{{ item.food_name }}" style="width: 60px; height: 60px; object-fit: cover;">
+                                        </td>
+                                        
+                                        <!-- Food name & category -->
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-secondary mb-1">{{ item.category }}</span>
+                                            <h6 class="fw-bold mb-1">{{ item.food_name }}</h6>
+                                            <span class="text-muted small d-block text-truncate" style="max-width: 250px;">{{ item.description or 'Freshly prepared.' }}</span>
+                                        </td>
+                                        
+                                        <!-- Price -->
+                                        <td class="fw-bold text-dark-emphasis">${{ "%.2f"|format(item.price) }}</td>
+                                        
+                                        <!-- Quantity selection spinner -->
+                                        <td>
+                                            <input type="number" 
+                                                   name="quantity_{{ item.id }}" 
+                                                   class="form-control qty-input" 
+                                                   value="0" 
+                                                   min="0" 
+                                                   max="50" 
+                                                   data-price="{{ item.price }}" 
+                                                   data-id="{{ item.id }}">
+                                        </td>
+                                        
+                                        <!-- Row Subtotal -->
+                                        <td class="text-end fw-bold text-danger" id="subtotal-{{ item.id }}">$0.00</td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-box-open fs-2 mb-2"></i>
+                                        <p class="mb-0">No menu items currently available for online orders.</p>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order summary panel -->
+    <div class="col-lg-4">
+        <div class="custom-card p-4 position-sticky" style="top: 24px;">
+            <h5 class="fw-bold mb-4">Order Summary</h5>
+            
+            <div class="d-flex justify-content-between mb-3 border-bottom pb-3">
+                <span class="text-muted">Estimated Tax (18% GST)</span>
+                <span class="text-muted fw-semibold">Calculated on confirmation</span>
+            </div>
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h6 class="fw-bold mb-0">Total Amount</h6>
+                <h3 class="fw-bold text-danger mb-0" id="order-total">$0.00</h3>
+            </div>
+            
+            <div class="d-grid gap-2">
+                <button type="submit" form="order-form" id="submit-order-btn" class="btn btn-primary btn-lg" disabled>
+                    Confirm Order <i class="fa-solid fa-circle-check ms-1"></i>
+                </button>
+                <a href="{{ url_for('routes.menu') }}" class="btn btn-outline-secondary">
+                    Back to Menu
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
